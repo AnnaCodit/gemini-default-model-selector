@@ -42,7 +42,7 @@
     "message": "Высокий"
   },
   "popup_review_prompt": {
-    "message": "Нравится расширение? Ваш отзыв поможет другим его найти."
+    "message": "Нравится расширение? Ваш отзыв поможет найти его другим людям."
   },
   "popup_review_rate": {
     "message": "Оценить"
@@ -51,7 +51,7 @@
     "message": "Оценить расширение в Интернет-магазине Chrome"
   },
   "popup_review_rated": {
-    "message": "Уже оценено"
+    "message": "Не хочу"
   },
   "popup_review_later": {
     "message": "Напомнить позже"

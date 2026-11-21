@@ -2,10 +2,10 @@
   "use strict";
 
   // 1 enables developer controls in the popup. Set to 0 before publishing.
-  const DEBUG = 0;
+  const DEBUG = 1;
 
   // 1 previews the review prompt immediately. Set to 0 before publishing.
-  const REVIEW_PROMPT_DEBUG = 0;
+  const REVIEW_PROMPT_DEBUG = 1;
 
   const MODEL_OPTIONS = Object.freeze([
     Object.freeze({
