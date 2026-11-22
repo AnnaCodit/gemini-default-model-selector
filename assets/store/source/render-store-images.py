@@ -59,7 +59,10 @@ def capture_popup(browser, theme, model, thinking_level):
           } },
           runtime: {},
           storage: {
-            local: { get(_key, callback) { callback({ modelCatalog: catalog }); } },
+            local: { get(_keys, callback) {
+              const stored = { modelCatalog: catalog, showUsageIndicator: true };
+              return callback ? callback(stored) : Promise.resolve(stored);
+            } },
             sync: { get(_keys, callback) { callback({ model, thinkingLevel }); } },
             onChanged: { addListener() {} }
           },
@@ -79,9 +82,17 @@ def capture_popup(browser, theme, model, thinking_level):
         raise RuntimeError("The popup did not display the requested example preferences.")
     if selected_level.is_disabled() != (model == "auto"):
         raise RuntimeError("The popup displayed the wrong thinking controls for the example model.")
-    locked_model = page.locator('input[name="model"][value="carbon-4"]')
-    if not locked_model.is_disabled():
-        raise RuntimeError("The popup did not show Carbon as unavailable.")
+    visible_models = page.locator('input[name="model"]').evaluate_all(
+        "(inputs) => inputs.map((input) => input.value)"
+    )
+    available_models = [entry["id"] for entry in EXAMPLE_CATALOG if entry["available"]]
+    if visible_models != available_models:
+        raise RuntimeError("The popup did not show exactly the available models.")
+    usage_toggle = page.get_by_role(
+        "switch", name=messages["popup_show_usage_indicator"]["message"], exact=True
+    )
+    if not (usage_toggle.is_visible() and usage_toggle.is_enabled() and usage_toggle.is_checked()):
+        raise RuntimeError("The usage indicator switch must be visible and enabled in the screenshots.")
     page.evaluate("document.fonts.ready")
     output = SOURCE_DIR / f"popup-settings-{theme}.png"
     page.locator("body").screenshot(path=str(output), animations="disabled")

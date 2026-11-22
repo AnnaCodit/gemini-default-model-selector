@@ -3,7 +3,7 @@
     "message": "Gemini 默认模型选择器"
   },
   "extension_description": {
-    "message": "为 Gemini 设置默认模型和思考级别。模型列表会根据 Gemini 菜单自动更新。"
+    "message": "为 Gemini 设置默认模型和思考级别，并在有用量数据时查看剩余额度。"
   },
   "action_title": {
     "message": "Gemini 默认模型"

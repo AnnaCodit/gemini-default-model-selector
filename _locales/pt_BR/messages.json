@@ -3,7 +3,7 @@
     "message": "Seletor de modelo padrão para Gemini"
   },
   "extension_description": {
-    "message": "Defina o modelo padrão e o nível de raciocínio no Gemini. A lista de modelos é atualizada a partir do menu do Gemini."
+    "message": "Defina o modelo e o nível de raciocínio padrão no Gemini. Veja o limite restante quando disponível."
   },
   "action_title": {
     "message": "Modelo padrão do Gemini"

@@ -4,7 +4,7 @@
     "description": "Name shown in Chrome, the Chrome Web Store, and the popup heading."
   },
   "extension_description": {
-    "message": "Set a default Gemini model and thinking level. The model list refreshes from your Gemini menu.",
+    "message": "Set your default Gemini model and thinking level. See your remaining quota when available.",
     "description": "Short summary for Chrome and the Chrome Web Store (132 characters maximum)."
   },
   "action_title": {

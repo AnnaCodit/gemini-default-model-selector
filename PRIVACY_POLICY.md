@@ -25,7 +25,7 @@ The preference for showing the usage indicator is stored locally in your browser
 The Extension requests the following browser permissions strictly for core functional purposes:
 
 * **`storage`**: Stores your model preferences, the local list of models, and your preferences for the review reminder and usage indicator.
-* **`https://gemini.google.com/*`**: Reads Gemini's model menu, applies your saved model settings automatically, and reads your current Gemini usage limit from `gemini.google.com/usage` locally to display the remaining 5-hour quota next to the input box. It does **not** read, save, track, or transmit your conversation history, prompts, or account information externally.
+* **`https://gemini.google.com/*`**: Reads Gemini's model menu, applies your saved model settings automatically, and reads quota data from the Gemini usage page when the indicator is enabled. The Extension uses this data in the current tab to show your remaining 5-hour quota, its reset time, and your remaining weekly quota when available. It does **not** read, save, track, or transmit your conversation history, prompts, or account information externally.
 
 ## 4. Data Sharing and Selling
 - **No Third-Party Transfer:** We do not sell, license, trade, or transfer any user data to third parties.
