@@ -87,6 +87,11 @@ function createPopupMock(initialStorage = {}, options = {}) {
       trigger(type) { return this.listeners[type]?.(); }
     },
     "#site-access-warning": { hidden: true },
+    "#show-usage-indicator": {
+      disabled: true,
+      checked: true,
+      addEventListener(type, cb) { this[type] = cb; }
+    },
     "#status": {
       textContent: "", dataset: {}, children: [],
       replaceChildren(...children) { this.children = children; }
@@ -139,13 +144,20 @@ function createPopupMock(initialStorage = {}, options = {}) {
     },
     storage: {
       local: {
-        get(_key, cb) {
-          if (cb) return cb({ modelCatalog: options.catalog ?? fixtureCatalog });
+        get(key, cb) {
+          if (cb) {
+            return cb(key === "modelCatalog"
+              ? { modelCatalog: options.catalog ?? fixtureCatalog }
+              : { ...local });
+          }
           return Promise.resolve({ ...local });
         },
         async set(items) {
           if (options.localWriteError) throw new Error("storage unavailable");
+          const changes = Object.fromEntries(Object.entries(items).map(([key, value]) =>
+            [key, { oldValue: local[key], newValue: value }]));
           Object.assign(local, items);
+          storageListener?.(changes, "local");
         }
       },
       onChanged: { addListener(cb) { storageListener = cb; } },
@@ -206,6 +218,7 @@ function createPopupMock(initialStorage = {}, options = {}) {
     models,
     thinkings,
     local,
+    usageToggle: elements["#show-usage-indicator"],
     reviewPrompt: elements["#review-prompt"],
     reviewStatus: elements["#review-status"],
     reviewAction(action) {
@@ -231,6 +244,28 @@ function createPopupMock(initialStorage = {}, options = {}) {
     }
   };
 }
+
+test("the usage switch defaults on, saves locally, and restores its saved state", async () => {
+  const mock = createPopupMock();
+  assert.equal(mock.usageToggle.disabled, false);
+  assert.equal(mock.usageToggle.checked, true);
+
+  mock.usageToggle.checked = false;
+  await mock.usageToggle.change();
+  assert.equal(mock.local.showUsageIndicator, false);
+  assert.equal(mock.runtimeSent.length, 0);
+
+  const reopened = createPopupMock({}, { local: mock.local });
+  assert.equal(reopened.usageToggle.checked, false);
+});
+
+test("a failed usage preference write restores the last saved switch state", async () => {
+  const mock = createPopupMock({}, { localWriteError: true, local: { showUsageIndicator: false } });
+  mock.usageToggle.checked = true;
+  await mock.usageToggle.change();
+  assert.equal(mock.usageToggle.checked, false);
+  assert.equal(mock.status.dataset.kind, "error");
+});
 
 test("shows the review reminder when due and snoozes for exactly one week", async () => {
   const week = 7 * 24 * 60 * 60 * 1000;

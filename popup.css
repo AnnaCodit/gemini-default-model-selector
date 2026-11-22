@@ -106,6 +106,67 @@ legend {
   margin-top: 16px;
 }
 
+.usage-toggle {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 6px 0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.usage-toggle input {
+  appearance: none;
+  display: grid;
+  flex: none;
+  align-items: center;
+  justify-items: start;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #68717f;
+  cursor: inherit;
+}
+
+.usage-toggle input::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  margin-inline: 3px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.usage-toggle input:checked {
+  justify-items: end;
+  background: #526ff3;
+}
+
+.usage-toggle input:focus-visible {
+  outline: 2px solid #526ff3;
+  outline-offset: 3px;
+}
+
+.usage-toggle input:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .usage-toggle input {
+    appearance: auto;
+  }
+
+  .usage-toggle input::before {
+    content: none;
+  }
+}
+
 .open-gemini {
   display: flex;
   flex: 1 1 auto;

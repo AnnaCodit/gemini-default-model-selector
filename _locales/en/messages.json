@@ -90,6 +90,9 @@
   "popup_open_gemini": {
     "message": "Open Gemini"
   },
+  "popup_show_usage_indicator": {
+    "message": "Show remaining usage"
+  },
   "popup_change_shortcut": {
     "message": "Change"
   },

@@ -57,6 +57,7 @@
   const THINKING_LEVELS = Object.freeze(["low", "medium", "high"]);
   const STORAGE_KEYS = Object.freeze(["model", "thinkingLevel", "extendedThinking"]);
   const MODEL_CATALOG_KEY = "modelCatalog";
+  const SHOW_USAGE_INDICATOR_KEY = "showUsageIndicator";
   const REVIEW_PROMPT_NEXT_AT_KEY = "reviewPromptNextAt";
   const READ_MODEL_CATALOG_MESSAGE = "GEMINI_READ_MODEL_CATALOG";
   // Gemini exposes this option without a thinking menu, including in localized UIs.
@@ -407,6 +408,7 @@
     REVIEW_PROMPT_NEXT_AT_KEY,
     MODEL_OPTIONS,
     READ_MODEL_CATALOG_MESSAGE,
+    SHOW_USAGE_INDICATOR_KEY,
     STORAGE_KEYS,
     THINKING_LEVELS,
     findExtendedOptionIndex,

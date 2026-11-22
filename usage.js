@@ -15,7 +15,6 @@
   const TICK_INTERVAL_MS = 30_000;
   const MIN_RIGHT_SPACE_PX = 140;
   const EDITOR_SELECTOR = '[role="textbox"], .ql-editor, textarea';
-  const SVG_NS = "http://www.w3.org/2000/svg";
 
   const SHADOW_CSS = `
     :host {
@@ -36,6 +35,13 @@
       display: none !important;
     }
     .pill {
+      --gdms-usage-background: var(
+        --lumi-sys-color--surface-dim,
+        var(--gem-sys-color--surface-container, rgba(128, 128, 128, 0.14))
+      );
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -49,58 +55,59 @@
       white-space: nowrap;
       cursor: pointer;
       user-select: none;
-      border: 1px solid var(--gem-sys-color--outline-variant, rgba(128, 128, 128, 0.28));
-      background: var(--gem-sys-color--surface-container, rgba(128, 128, 128, 0.14));
+      border: 0;
+      background-color: var(--gdms-usage-background);
       color: var(--gem-sys-color--on-surface-variant, inherit);
-      transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
-    }
-    .pill:hover {
-      background: var(--gem-sys-color--surface-container-high, rgba(128, 128, 128, 0.22));
+      transition: background-color 120ms ease;
     }
     .pill:focus-visible {
       outline: 2px solid var(--gem-sys-color--primary, #8ab4f8);
       outline-offset: 2px;
     }
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      background: #34a853;
-    }
-    .dot[data-level="warn"] {
-      background: #fbbc04;
-    }
-    .dot[data-level="low"] {
-      background: #ea4335;
-    }
     .sep {
       opacity: 0.55;
     }
-    .refresh-icon {
-      width: 12px;
-      height: 12px;
-      opacity: 0.65;
-      flex-shrink: 0;
+    .pct {
+      font-size: 14px;
     }
-    .pill:hover .refresh-icon {
-      opacity: 0.95;
+    :host([data-placement="right"]) .pill {
+      flex-direction: column;
+      gap: 4px;
+      padding-block: 8px;
     }
-    .pill[data-loading="true"] .refresh-icon {
-      animation: gdms-spin 0.8s linear infinite;
-      opacity: 0.95;
+    :host([data-placement="right"]) .sep {
+      display: none;
     }
-    @keyframes gdms-spin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+    .pill[data-loading="true"] {
+      background-color: color-mix(
+        in srgb,
+        var(--gem-sys-color--primary, #8ab4f8) 12%,
+        var(--gdms-usage-background)
+      );
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .pill[data-loading="true"]::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: linear-gradient(105deg, transparent, color-mix(in srgb, currentColor 18%, transparent), transparent);
+        transform: translateX(-100%);
+        animation: gdms-usage-sweep 1.3s ease-in-out 3;
+      }
+      @keyframes gdms-usage-sweep {
+        to { transform: translateX(100%); }
+      }
     }
   `;
 
   let host = null;
   let pill = null;
-  let dotEl = null;
   let pctEl = null;
   let timeEl = null;
+  let usageEnabled = false;
+  let pollTimer = null;
   let mountedContainer = null;
   let mountedArea = null;
   let resizeObserver = null;
@@ -137,9 +144,9 @@
     const containers = Array.from(document.querySelectorAll(".input-area-container")).filter(isVisible);
     for (const container of containers) {
       const area = Array.from(container.querySelectorAll("input-area-v2")).find(isVisible);
-      const hasEditor = Array.from(container.querySelectorAll(EDITOR_SELECTOR)).some(isVisible);
-      if (area || hasEditor) {
-        return { container, area: area || container };
+      const editor = Array.from(container.querySelectorAll(EDITOR_SELECTOR)).find(isVisible);
+      if (area || editor) {
+        return { container, area: area || container, editor };
       }
     }
     return null;
@@ -151,65 +158,71 @@
 
   function formatResetClock(epochMs, locale) {
     try {
-      return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(
-        new Date(epochMs)
-      );
+      return new Intl.DateTimeFormat(locale, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+      }).format(new Date(epochMs));
     } catch {
       return new Date(epochMs).toISOString().slice(11, 16);
     }
   }
 
-  function formatTooltip(fiveHour, weekly, nowMs, locale) {
+  function formatTooltip(fiveHour, weekly, locale) {
     const lang = String(locale || "en").trim().toLowerCase().split(/[-_]/)[0];
-    const remainingStr = core.formatRemainingTime(Math.max(0, fiveHour.resetsAtMs - nowMs), locale);
     const resetClock = formatResetClock(fiveHour.resetsAtMs, locale);
 
     if (lang === "ru") {
       const lines = [
-        `5-часовой лимит: осталось ${fiveHour.leftPct}% (сброс в ${resetClock}, через ${remainingStr})`
+        "Остаток лимита:",
+        `5-часовой: ${fiveHour.leftPct}% (сброс ${resetClock})`
       ];
       if (weekly) {
-        lines.push(`Недельный лимит: осталось ${weekly.leftPct}%`);
+        lines.push(`Недельный: ${weekly.leftPct}%`);
       }
       lines.push("Нажмите, чтобы обновить");
       return lines.join("\n");
     }
     if (lang === "es") {
       const lines = [
-        `Límite de 5 h: queda ${fiveHour.leftPct}% (se reinicia a las ${resetClock}, en ${remainingStr})`
+        "Cuota restante:",
+        `5 horas: ${fiveHour.leftPct}% (se reinicia a las ${resetClock})`
       ];
       if (weekly) {
-        lines.push(`Límite semanal: queda ${weekly.leftPct}%`);
+        lines.push(`Semanal: ${weekly.leftPct}%`);
       }
       lines.push("Haz clic para actualizar");
       return lines.join("\n");
     }
     if (lang === "pt") {
       const lines = [
-        `Limite de 5h: resta ${fiveHour.leftPct}% (reinicia às ${resetClock}, em ${remainingStr})`
+        "Limite restante:",
+        `5 horas: ${fiveHour.leftPct}% (reinicia às ${resetClock})`
       ];
       if (weekly) {
-        lines.push(`Limite semanal: resta ${weekly.leftPct}%`);
+        lines.push(`Semanal: ${weekly.leftPct}%`);
       }
       lines.push("Clique para atualizar");
       return lines.join("\n");
     }
     if (lang === "zh") {
       const lines = [
-        `5小时额度：剩余 ${fiveHour.leftPct}%（将于 ${resetClock} 重置，还有 ${remainingStr}）`
+        "剩余额度：",
+        `5 小时：${fiveHour.leftPct}%（${resetClock} 重置）`
       ];
       if (weekly) {
-        lines.push(`每周额度：剩余 ${weekly.leftPct}%`);
+        lines.push(`每周：${weekly.leftPct}%`);
       }
       lines.push("点击刷新");
       return lines.join("\n");
     }
 
     const lines = [
-      `5-hour limit: ${fiveHour.leftPct}% left (resets at ${resetClock}, in ${remainingStr})`
+      "Remaining quota:",
+      `5-hour: ${fiveHour.leftPct}% (resets at ${resetClock})`
     ];
     if (weekly) {
-      lines.push(`Weekly limit: ${weekly.leftPct}% left`);
+      lines.push(`Weekly: ${weekly.leftPct}%`);
     }
     lines.push("Click to refresh");
     return lines.join("\n");
@@ -232,10 +245,6 @@
     pill.type = "button";
     pill.className = "pill";
 
-    dotEl = document.createElement("span");
-    dotEl.className = "dot";
-    dotEl.setAttribute("aria-hidden", "true");
-
     pctEl = document.createElement("span");
     pctEl.className = "pct";
 
@@ -247,29 +256,10 @@
     timeEl = document.createElement("span");
     timeEl.className = "time";
 
-    let svg = null;
-    if (typeof document.createElementNS === "function") {
-      svg = document.createElementNS(SVG_NS, "svg");
-      svg.setAttribute("class", "refresh-icon");
-      svg.setAttribute("viewBox", "0 0 16 16");
-      svg.setAttribute("fill", "none");
-      svg.setAttribute("aria-hidden", "true");
-      const path = document.createElementNS(SVG_NS, "path");
-      path.setAttribute("d", "M13.5 8a5.5 5.5 0 1 1-1.4-3.66M13.5 2.5v2.75h-2.75");
-      path.setAttribute("stroke", "currentColor");
-      path.setAttribute("stroke-width", "1.5");
-      path.setAttribute("stroke-linecap", "round");
-      path.setAttribute("stroke-linejoin", "round");
-      svg.append(path);
-    }
-
-    pill.append(dotEl, pctEl, sepEl, timeEl);
-    if (svg) {
-      pill.append(svg);
-    }
+    pill.append(pctEl, sepEl, timeEl);
     pill.addEventListener("click", (event) => {
       event.stopPropagation();
-      refreshUsage({ manual: true });
+      refreshUsage();
     });
 
     shadow.append(style, pill);
@@ -321,14 +311,12 @@
     const { fiveHour, weekly } = usageState;
     const locale = getLocale();
     const remainingMs = Math.max(0, fiveHour.resetsAtMs - nowMs);
-    const level = fiveHour.leftPct > 30 ? "ok" : fiveHour.leftPct > 10 ? "warn" : "low";
-    const tooltip = formatTooltip(fiveHour, weekly, nowMs, locale);
+    const tooltip = formatTooltip(fiveHour, weekly, locale);
 
-    dotEl.dataset.level = level;
     pctEl.textContent = `${fiveHour.leftPct}%`;
     timeEl.textContent = core.formatRemainingTime(remainingMs, locale);
     pill.title = tooltip;
-    pill.setAttribute("aria-label", tooltip.replace(/\n/g, ". "));
+    pill.setAttribute("aria-label", tooltip.replace(/^(.+[:：])\n/, "$1 ").replace(/\n/g, ". "));
     host.hidden = false;
     updateLayout();
   }
@@ -344,10 +332,11 @@
     }
   }
 
-  async function fetchUsage(targetPath) {
+  async function fetchUsage(targetPath, signal) {
     const response = await fetch(targetPath, {
       credentials: "include",
-      cache: "no-store"
+      cache: "no-store",
+      signal
     });
     if (!response?.ok) {
       return null;
@@ -357,21 +346,23 @@
   }
 
   function refreshUsage() {
-    if (core.isUsagePagePath(location.pathname)) {
+    if (!usageEnabled || core.isUsagePagePath(location.pathname)) {
       return Promise.resolve(null);
     }
     if (inFlight) {
-      return inFlight;
+      return inFlight.promise;
     }
 
     const targetPath = core.getUsagePagePath(location.pathname);
     ensureHostUi();
     setLoading(true);
 
-    inFlight = (async () => {
+    const request = { controller: new AbortController() };
+    inFlight = request;
+    request.promise = (async () => {
       try {
-        const data = await fetchUsage(targetPath);
-        if (!data?.fiveHour) {
+        const data = await fetchUsage(targetPath, request.controller.signal);
+        if (inFlight !== request || !data?.fiveHour) {
           return null;
         }
         const nowMs = Date.now();
@@ -387,12 +378,14 @@
       } catch {
         return null;
       } finally {
-        setLoading(false);
-        inFlight = null;
+        if (inFlight === request) {
+          setLoading(false);
+          inFlight = null;
+        }
       }
     })();
 
-    return inFlight;
+    return request.promise;
   }
 
   function clearSubmitTimers() {
@@ -434,7 +427,7 @@
   }
 
   function syncMountAndAccount({ skipFetch = false } = {}) {
-    if (core.isUsagePagePath(location.pathname)) {
+    if (!usageEnabled || core.isUsagePagePath(location.pathname)) {
       if (host) host.hidden = true;
       return;
     }
@@ -470,6 +463,9 @@
       observeArea(anchor.area);
     }
 
+    // Gemini sets its UI font on the editor rather than on the surrounding container.
+    const fontFamily = getComputedStyle(anchor.editor || anchor.area).fontFamily || "";
+    host.style.setProperty("font-family", fontFamily);
     updateLayout();
     if (usageState?.fiveHour) {
       render();
@@ -508,6 +504,7 @@
 
   document.addEventListener("keydown", (event) => {
     if (
+      !usageEnabled ||
       !event?.isTrusted ||
       event.key !== "Enter" ||
       event.shiftKey ||
@@ -531,7 +528,7 @@
   }, true);
 
   document.addEventListener("click", (event) => {
-    if (!event?.isTrusted) return;
+    if (!usageEnabled || !event?.isTrusted) return;
     if (host && (event.target === host || host.contains(event.target))) {
       return;
     }
@@ -544,7 +541,7 @@
   }, true);
 
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" || core.isUsagePagePath(location.pathname)) {
+    if (!usageEnabled || document.visibilityState === "hidden" || core.isUsagePagePath(location.pathname)) {
       return;
     }
     syncMountAndAccount({ skipFetch: true });
@@ -576,8 +573,46 @@
       syncMountAndAccount();
     });
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  function applyUsagePreference(value) {
+    const enabled = value !== false;
+    if (usageEnabled === enabled) return;
+    usageEnabled = enabled;
+    if (enabled) {
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      pollTimer = setInterval(checkPeriodicOrResetRefresh, TICK_INTERVAL_MS);
+      syncMountAndAccount();
+      return;
+    }
 
-  setInterval(checkPeriodicOrResetRefresh, TICK_INTERVAL_MS);
-  syncMountAndAccount();
+    observer.disconnect();
+    clearInterval(pollTimer);
+    pollTimer = null;
+    clearSubmitTimers();
+    inFlight?.controller.abort();
+    inFlight = null;
+    setLoading(false);
+    usageState = null;
+    lastFetchedAt = 0;
+    lastAccountPath = null;
+    refreshedForResetMs = null;
+    observeArea(null);
+    mountedContainer = null;
+    mountedArea = null;
+    if (host) {
+      host.hidden = true;
+      host.remove();
+    }
+  }
+
+  const usageKey = core.SHOW_USAGE_INDICATOR_KEY;
+  let preferenceChangedDuringLoad = false;
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes[usageKey]) return;
+    preferenceChangedDuringLoad = true;
+    applyUsagePreference(changes[usageKey].newValue);
+  });
+  chrome.storage.local.get(usageKey, (stored) => {
+    if (chrome.runtime.lastError || preferenceChangedDuringLoad) return;
+    applyUsagePreference(stored[usageKey]);
+  });
 })();

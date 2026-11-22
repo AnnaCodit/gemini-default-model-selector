@@ -83,6 +83,9 @@
   "popup_open_gemini": {
     "message": "打开 Gemini"
   },
+  "popup_show_usage_indicator": {
+    "message": "显示剩余额度"
+  },
   "popup_change_shortcut": {
     "message": "更改"
   },

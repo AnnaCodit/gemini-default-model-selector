@@ -83,6 +83,9 @@
   "popup_open_gemini": {
     "message": "Abrir o Gemini"
   },
+  "popup_show_usage_indicator": {
+    "message": "Mostrar o limite restante"
+  },
   "popup_change_shortcut": {
     "message": "Alterar"
   },

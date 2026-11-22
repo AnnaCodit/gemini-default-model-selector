@@ -19,10 +19,12 @@ The Extension also caches model names, identifiers and availability as shown in 
 
 The Extension stores when to show the review reminder and whether you dismissed it in local extension storage. These values stay in your browser.
 
+The preference for showing the usage indicator is stored locally in your browser.
+
 ## 3. Extension Permissions
 The Extension requests the following browser permissions strictly for core functional purposes:
 
-* **`storage`**: Stores your model preferences, the local list of models, and your review reminder preference.
+* **`storage`**: Stores your model preferences, the local list of models, and your preferences for the review reminder and usage indicator.
 * **`https://gemini.google.com/*`**: Reads Gemini's model menu, applies your saved model settings automatically, and reads your current Gemini usage limit from `gemini.google.com/usage` locally to display the remaining 5-hour quota next to the input box. It does **not** read, save, track, or transmit your conversation history, prompts, or account information externally.
 
 ## 4. Data Sharing and Selling

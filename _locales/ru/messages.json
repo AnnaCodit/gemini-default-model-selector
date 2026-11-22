@@ -83,6 +83,9 @@
   "popup_open_gemini": {
     "message": "Открыть Gemini"
   },
+  "popup_show_usage_indicator": {
+    "message": "Показать оставшийся лимит"
+  },
   "popup_change_shortcut": {
     "message": "Изменить"
   },

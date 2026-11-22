@@ -224,6 +224,7 @@ function loadUsage(options = {}) {
   }
 
   const locationObj = { pathname: options.pathname ?? "/app" };
+  let storageListener;
   let fetchHandler = options.fetchHandler ?? (async (url) => ({
     ok: true,
     status: 200,
@@ -235,6 +236,14 @@ function loadUsage(options = {}) {
   }));
 
   const context = vm.createContext({
+    AbortController,
+    chrome: {
+      runtime: {},
+      storage: {
+        local: { get: (key, callback) => callback({ [key]: options.showUsageIndicator }) },
+        onChanged: { addListener(cb) { storageListener = cb; } }
+      }
+    },
     document,
     location: locationObj,
     HTMLElement: Element,
@@ -248,7 +257,8 @@ function loadUsage(options = {}) {
     getComputedStyle: (el) => ({
       display: el.hidden ? "none" : "block",
       visibility: "visible",
-      opacity: "1"
+      opacity: "1",
+      fontFamily: el === editor ? '"Google Sans Flex", sans-serif' : "serif"
     }),
     addEventListener: (type, fn) => {
       if (!winListeners.has(type)) winListeners.set(type, new Set());
@@ -339,6 +349,9 @@ function loadUsage(options = {}) {
     get sendBtn() { return sendBtn; },
     mountComposer,
     setFetchHandler(fn) { fetchHandler = fn; },
+    showUsageIndicator(value) {
+      storageListener({ showUsageIndicator: { newValue: value } }, "local");
+    },
     getHost,
     getPill,
     flushMicrotasks,
@@ -372,12 +385,23 @@ test("mounts Shadow DOM pill next to composer, shows remaining % and time, and u
   assert.equal(host.hidden, false);
   assert.equal(host.getAttribute("data-placement"), "right");
   assert.equal(host.style.getPropertyValue("--gdms-usage-top"), "32px");
+  assert.equal(host.style.getPropertyValue("font-family"), '"Google Sans Flex", sans-serif');
   assert.equal(pill.querySelector(".pct").textContent, "72%");
   assert.equal(pill.querySelector(".time").textContent, "2ч 15м");
-  assert.equal(pill.querySelector(".dot").dataset.level, "ok");
-  assert.match(pill.title, /5-часовой лимит: осталось 72%/);
-  assert.match(pill.title, /Недельный лимит: осталось 94%/);
-  assert.match(pill.title, /Нажмите, чтобы обновить/);
+  assert.equal(pill.querySelector(".dot"), null);
+  assert.equal(pill.querySelector(".refresh-icon"), null);
+  assert.equal(pill.querySelector(".sep").textContent, "·");
+  const resetClock = new Intl.DateTimeFormat("ru", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).format(new Date("2026-11-22T04:15:00Z"));
+  assert.deepEqual(pill.title.split("\n"), [
+    "Остаток лимита:",
+    `5-часовой: 72% (сброс ${resetClock})`,
+    "Недельный: 94%",
+    "Нажмите, чтобы обновить"
+  ]);
   assert.equal(env.errors.length, 0);
 });
 
@@ -388,6 +412,31 @@ test("does not fetch or mount on /usage pages", async () => {
     assert.equal(env.fetchCalls.length, 0, pathname);
     assert.equal(env.getHost(), null, pathname);
   }
+});
+
+test("switching the indicator off aborts refresh and stops polling until re-enabled", async () => {
+  const env = loadUsage({ showUsageIndicator: false });
+  await env.advanceTime(6 * 60_000);
+  assert.equal(env.getHost(), null);
+  assert.equal(env.fetchCalls.length, 0);
+
+  env.showUsageIndicator(true);
+  await env.flushMicrotasks();
+  assert.equal(env.getHost().hidden, false);
+
+  env.dispatchDoc("click", { isTrusted: true, target: env.sendBtn });
+  let finishRefresh;
+  env.setFetchHandler(() => new Promise((resolve) => { finishRefresh = resolve; }));
+  env.getPill().dispatchEvent({ type: "click", stopPropagation() {} });
+  const refresh = env.fetchCalls.at(-1);
+  env.showUsageIndicator(false);
+  assert.equal(refresh.init.signal.aborted, true);
+  assert.equal(env.getHost(), null);
+  finishRefresh({ ok: false });
+  env.dispatchDoc("visibilitychange", {});
+  await env.advanceTime(6 * 60_000);
+  assert.equal(env.fetchCalls.length, 2);
+  assert.equal(env.getHost(), null);
 });
 
 test("clicking the pill refreshes quota immediately and deduplicates concurrent clicks", async () => {
@@ -425,7 +474,6 @@ test("clicking the pill refreshes quota immediately and deduplicates concurrent 
   assert.equal(pill.getAttribute("aria-busy"), null);
   assert.equal(pill.querySelector(".pct").textContent, "8%");
   assert.equal(pill.querySelector(".time").textContent, "40m");
-  assert.equal(pill.querySelector(".dot").dataset.level, "low");
 });
 
 test("ticks countdown locally without network requests and refreshes once after window reset", async () => {
@@ -443,7 +491,6 @@ test("ticks countdown locally without network requests and refreshes once after 
   await env.flushMicrotasks();
   assert.equal(env.fetchCalls.length, 1);
   assert.equal(env.getPill().querySelector(".time").textContent, "2м");
-  assert.equal(env.getPill().querySelector(".dot").dataset.level, "warn");
 
   // 1 minute passes: 2 ticks -> local countdown updates to 1м without fetching
   await env.advanceTime(60_000);

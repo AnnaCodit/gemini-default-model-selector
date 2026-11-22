@@ -31,6 +31,8 @@
   const siteAccessWarning = document.querySelector("#site-access-warning");
   const siteAccessSettingsButton = document.querySelector("#site-access-settings");
   const status = document.querySelector("#status");
+  const usageToggle = document.querySelector("#show-usage-indicator");
+  const usageKey = core.SHOW_USAGE_INDICATOR_KEY;
   const GEMINI_ORIGIN = "https://gemini.google.com/*";
   let settingsChangeSequence = 0;
   let settingsChanged = false;
@@ -39,6 +41,8 @@
   let currentGeminiModel = null;
   let catalogRequest = 0;
   let savingReviewChoice = false;
+  let savedUsagePreference = true;
+  let savingUsagePreference = false;
   document.documentElement.lang = message("popup_language");
   for (const element of document.querySelectorAll("[data-i18n]")) {
     element.textContent = message(element.dataset.i18n);
@@ -348,11 +352,43 @@
     }
   });
 
+  function showUsagePreference(value) {
+    savedUsagePreference = value !== false;
+    usageToggle.checked = savedUsagePreference;
+    usageToggle.disabled = false;
+  }
+
+  usageToggle.addEventListener("click", (event) => {
+    if (savingUsagePreference) event.preventDefault();
+  });
+  usageToggle.addEventListener("change", async () => {
+    savingUsagePreference = true;
+    try {
+      await chrome.storage.local.set({ [usageKey]: usageToggle.checked });
+    } catch {
+      usageToggle.checked = savedUsagePreference;
+      setStatus(message("popup_save_failed_retry"), "error");
+    } finally {
+      savingUsagePreference = false;
+    }
+  });
+
   let catalogChangedDuringLoad = false;
+  let usageChangedDuringLoad = false;
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local" || !changes[core.MODEL_CATALOG_KEY]) return;
-    catalogChangedDuringLoad = true;
-    loadModels(changes[core.MODEL_CATALOG_KEY].newValue);
+    if (area !== "local") return;
+    if (changes[core.MODEL_CATALOG_KEY]) {
+      catalogChangedDuringLoad = true;
+      loadModels(changes[core.MODEL_CATALOG_KEY].newValue);
+    }
+    if (changes[usageKey]) {
+      usageChangedDuringLoad = true;
+      showUsagePreference(changes[usageKey].newValue);
+    }
+  });
+  chrome.storage.local.get(usageKey, (stored) => {
+    if (chrome.runtime.lastError || usageChangedDuringLoad) return;
+    showUsagePreference(stored[usageKey]);
   });
   chrome.storage.local.get(core.MODEL_CATALOG_KEY, (stored) => {
     if (chrome.runtime.lastError || catalogChangedDuringLoad) return;
