@@ -1,6 +1,6 @@
 # Privacy Policy for Gemini Default Model Selector
 
-**Last Updated:** November 21, 2026
+**Last Updated:** November 22, 2026
 
 ## 1. Overview
 This Privacy Policy describes how the **Gemini Default Model Selector** Chrome Extension ("Extension", "we", "us", or "our") handles your data. We are committed to protecting user privacy. This Extension is designed to operate locally on your browser with strict data minimization principles.
@@ -23,7 +23,7 @@ The Extension stores when to show the review reminder and whether you dismissed 
 The Extension requests the following browser permissions strictly for core functional purposes:
 
 * **`storage`**: Stores your model preferences, the local list of models, and your review reminder preference.
-* **`https://gemini.google.com/*`**: Reads Gemini's model menu and applies your saved model settings automatically. It does **not** read, save, track, or transmit your conversation history, prompts, or account information.
+* **`https://gemini.google.com/*`**: Reads Gemini's model menu, applies your saved model settings automatically, and reads your current Gemini usage limit from `gemini.google.com/usage` locally to display the remaining 5-hour quota next to the input box. It does **not** read, save, track, or transmit your conversation history, prompts, or account information externally.
 
 ## 4. Data Sharing and Selling
 - **No Third-Party Transfer:** We do not sell, license, trade, or transfer any user data to third parties.

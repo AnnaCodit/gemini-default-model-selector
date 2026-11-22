@@ -2,10 +2,10 @@
   "use strict";
 
   // 1 enables developer controls in the popup. Set to 0 before publishing.
-  const DEBUG = 1;
+  const DEBUG = 0;
 
   // 1 previews the review prompt immediately. Set to 0 before publishing.
-  const REVIEW_PROMPT_DEBUG = 1;
+  const REVIEW_PROMPT_DEBUG = 0;
 
   const MODEL_OPTIONS = Object.freeze([
     Object.freeze({
@@ -283,6 +283,121 @@
     return findThinkingOptionIndex(options, "high");
   }
 
+  function getUsagePagePath(pathname) {
+    const match = String(pathname || "").match(/^\/u\/(\d+)(?=\/|$)/);
+    return match ? `/u/${match[1]}/usage` : "/usage";
+  }
+
+  function isUsagePagePath(pathname) {
+    const normalized = String(pathname || "").replace(/^\/u\/\d+(?=\/|$)/, "");
+    return /^\/usage(?:\/|$)/.test(normalized);
+  }
+
+  function normalizeUsagePool(pool) {
+    if (!pool || typeof pool.percentageUsed !== "number" || !Number.isFinite(pool.percentageUsed)) {
+      return null;
+    }
+    const resetsAtMs = Date.parse(pool.gxu?.windowRefreshesAt);
+    if (!Number.isFinite(resetsAtMs)) {
+      return null;
+    }
+    const clamped = Math.max(0, Math.min(1, pool.percentageUsed));
+    const usedPct = Math.round(clamped * 100);
+    return {
+      usedPct,
+      leftPct: 100 - usedPct,
+      resetsAtMs
+    };
+  }
+
+  function parseRelayChunkEntries(raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [parsed];
+    } catch {
+      const entries = [];
+      for (const line of String(raw || "").split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) entries.push(...parsed);
+          else entries.push(parsed);
+        } catch {
+          // Ignore malformed relay chunk lines.
+        }
+      }
+      return entries;
+    }
+  }
+
+  function parseUsageHtml(html) {
+    if (typeof html !== "string" || !html) {
+      return null;
+    }
+
+    const chunksById = new Map();
+    const scriptPattern = /<script\b[^>]*\bdata-bg3-relay-preload\b[^>]*>([\s\S]*?)<\/script>/gi;
+    let match;
+    while ((match = scriptPattern.exec(html))) {
+      let payload;
+      try {
+        payload = JSON.parse(match[1]);
+      } catch {
+        continue;
+      }
+      for (const event of payload?.events || []) {
+        if (event?.kind === "chunk" && typeof event.chunk === "string" && event.id) {
+          chunksById.set(event.id, (chunksById.get(event.id) || "") + event.chunk);
+        }
+      }
+    }
+
+    for (const raw of chunksById.values()) {
+      for (const item of parseRelayChunkEntries(raw)) {
+        const pools = item?.data?.viewer?.rpcs?.getUsageInfo?.pools;
+        if (!Array.isArray(pools)) continue;
+        const fiveHour = normalizeUsagePool(
+          pools.find((pool) => pool?.poolType === "GXU_FIVE_HOURLY")
+        );
+        if (!fiveHour) continue;
+        const weekly = normalizeUsagePool(
+          pools.find((pool) => pool?.poolType === "GXU_WEEKLY")
+        );
+        return { fiveHour, weekly };
+      }
+    }
+
+    return null;
+  }
+
+  function formatRemainingTime(remainingMs, locale = "en") {
+    const lang = String(locale || "en").trim().toLowerCase().split(/[-_]/)[0];
+    const units = lang === "ru"
+      ? { h: "ч", m: "м" }
+      : lang === "zh"
+        ? { h: "小时", m: "分" }
+        : { h: "h", m: "m" };
+
+    if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+      return `0${units.m}`;
+    }
+    if (remainingMs < 60_000) {
+      return `<1${units.m}`;
+    }
+
+    const totalMinutes = Math.floor(remainingMs / 60_000);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (hours === 0) {
+      return `${minutes}${units.m}`;
+    }
+    if (minutes === 0) {
+      return `${hours}${units.h}`;
+    }
+    return `${hours}${units.h} ${minutes}${units.m}`;
+  }
+
   globalScope.GeminiDefaultModelCore = Object.freeze({
     AUTO_MODE_ID,
     DEBUG,
@@ -297,12 +412,16 @@
     findExtendedOptionIndex,
     findThinkingOptionIndex,
     findThinkingOptions,
+    formatRemainingTime,
     getModel,
+    getUsagePagePath,
     inferPickerState,
     isModeId,
+    isUsagePagePath,
     matchesModelText,
     normalizeSettings,
     normalizeText,
+    parseUsageHtml,
     readModelCatalog,
     resolveCatalogModel,
     resolveModelWithFallback

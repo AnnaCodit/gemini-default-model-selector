@@ -318,3 +318,134 @@ test("rejects incomplete or ambiguous thinking groups", () => {
   assert.equal(core.findThinkingOptions(Array.from({ length: 4 }, (_, i) => ({ text: String(i) }))), null);
   assert.equal(core.findThinkingOptionIndex([{ text: "α" }], "unknown"), -1);
 });
+
+test("resolves the account-scoped usage page path and detects usage routes", () => {
+  assert.equal(core.getUsagePagePath("/app"), "/usage");
+  assert.equal(core.getUsagePagePath("/app/ac710a3d8eb02925"), "/usage");
+  assert.equal(core.getUsagePagePath("/u/0/app"), "/u/0/usage");
+  assert.equal(core.getUsagePagePath("/u/1/app/xyz"), "/u/1/usage");
+  assert.equal(core.getUsagePagePath("/u/2/usage"), "/u/2/usage");
+  assert.equal(core.getUsagePagePath(""), "/usage");
+
+  assert.equal(core.isUsagePagePath("/usage"), true);
+  assert.equal(core.isUsagePagePath("/usage/"), true);
+  assert.equal(core.isUsagePagePath("/u/1/usage"), true);
+  assert.equal(core.isUsagePagePath("/app"), false);
+  assert.equal(core.isUsagePagePath("/app/usage"), false);
+});
+
+test("parses single and multi-chunk SSR relay preload usage HTML", () => {
+  const wrapRelay = (events) =>
+    `<script type="application/json" data-bg3-relay-preload nonce="abc">${JSON.stringify({ events })}</script>`;
+
+  const singlePayload = JSON.stringify([
+    {
+      data: {
+        viewer: {
+          rpcs: {
+            getUsageInfo: {
+              subscriptionTier: "TIER1",
+              pools: [
+                {
+                  poolType: "GXU_WEEKLY",
+                  percentageUsed: 0.05773841,
+                  gxu: { windowRefreshesAt: "2026-11-24T05:00:45.251585Z" }
+                },
+                {
+                  poolType: "GXU_FIVE_HOURLY",
+                  percentageUsed: 0.284,
+                  gxu: { windowRefreshesAt: "2026-11-22T02:00:45.251404Z" }
+                }
+              ]
+            }
+          }
+        }
+      },
+      path: []
+    }
+  ]);
+
+  const parsedSingle = core.parseUsageHtml(
+    `<html><body>${wrapRelay([{ id: "usage:0", kind: "chunk", chunk: singlePayload }])}</body></html>`
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(parsedSingle)), {
+    fiveHour: {
+      usedPct: 28,
+      leftPct: 72,
+      resetsAtMs: Date.parse("2026-11-22T02:00:45.251404Z")
+    },
+    weekly: {
+      usedPct: 6,
+      leftPct: 94,
+      resetsAtMs: Date.parse("2026-11-24T05:00:45.251585Z")
+    }
+  });
+
+  // Split across two relay preload script tags with the same stream id
+  const splitAt = Math.floor(singlePayload.length / 2);
+  const parsedSplit = core.parseUsageHtml(
+    wrapRelay([{ id: "other:0", kind: "chunk", chunk: "{}" }]) +
+    wrapRelay([{ id: "usage:0", kind: "chunk", chunk: singlePayload.slice(0, splitAt) }]) +
+    wrapRelay([{ id: "usage:0", kind: "chunk", chunk: singlePayload.slice(splitAt) }])
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(parsedSplit)), JSON.parse(JSON.stringify(parsedSingle)));
+
+  // Boundary values & missing weekly pool
+  const onlyFiveHour = JSON.stringify({
+    data: {
+      viewer: {
+        rpcs: {
+          getUsageInfo: {
+            pools: [
+              {
+                poolType: "GXU_FIVE_HOURLY",
+                percentageUsed: 1.0,
+                gxu: { windowRefreshesAt: "2026-11-22T07:00:00.000Z" }
+              }
+            ]
+          }
+        }
+      }
+    }
+  });
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(core.parseUsageHtml(wrapRelay([{ id: "u:1", kind: "chunk", chunk: onlyFiveHour }])))),
+    {
+      fiveHour: {
+        usedPct: 100,
+        leftPct: 0,
+        resetsAtMs: Date.parse("2026-11-22T07:00:00.000Z")
+      },
+      weekly: null
+    }
+  );
+
+  // Invalid or missing HTML/pools
+  assert.equal(core.parseUsageHtml(""), null);
+  assert.equal(core.parseUsageHtml(null), null);
+  assert.equal(core.parseUsageHtml("<html><body>no usage here</body></html>"), null);
+  assert.equal(
+    core.parseUsageHtml(wrapRelay([{ id: "u:1", kind: "chunk", chunk: JSON.stringify({ data: { viewer: { rpcs: { getUsageInfo: { pools: [{ poolType: "GXU_WEEKLY", percentageUsed: 0.1, gxu: { windowRefreshesAt: "2026-11-24T00:00:00Z" } }] } } } } }) }])),
+    null
+  );
+});
+
+test("formats remaining time concisely across locales", () => {
+  const min = 60_000;
+  const hour = 60 * min;
+
+  assert.equal(core.formatRemainingTime(5 * hour, "ru"), "5ч");
+  assert.equal(core.formatRemainingTime(4 * hour + 27 * min, "ru"), "4ч 27м");
+  assert.equal(core.formatRemainingTime(45 * min, "ru"), "45м");
+  assert.equal(core.formatRemainingTime(20_000, "ru"), "<1м");
+  assert.equal(core.formatRemainingTime(0, "ru"), "0м");
+  assert.equal(core.formatRemainingTime(-5000, "ru"), "0м");
+
+  assert.equal(core.formatRemainingTime(5 * hour, "en-GB"), "5h");
+  assert.equal(core.formatRemainingTime(4 * hour + 27 * min, "en"), "4h 27m");
+  assert.equal(core.formatRemainingTime(45 * min, "en"), "45m");
+  assert.equal(core.formatRemainingTime(15_000, "en"), "<1m");
+  assert.equal(core.formatRemainingTime(0, "en"), "0m");
+
+  assert.equal(core.formatRemainingTime(2 * hour + 10 * min, "zh-CN"), "2小时 10分");
+});

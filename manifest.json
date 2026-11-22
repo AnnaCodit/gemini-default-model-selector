@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extension_name__",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "default_locale": "en",
   "description": "__MSG_extension_description__",
   "icons": {
@@ -43,7 +43,8 @@
       ],
       "js": [
         "shared.js",
-        "content.js"
+        "content.js",
+        "usage.js"
       ],
       "run_at": "document_idle"
     }
