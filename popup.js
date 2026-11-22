@@ -177,18 +177,19 @@
 
   function renderModels() {
     const selectedModel = selectedCatalogModel();
+    const activeModelId = document.activeElement?.name === "model"
+      ? document.activeElement.value : null;
     updateThinkingAccess(selectedModel);
     if (!modelCatalog.length) {
       const empty = document.createElement("p");
       empty.className = "model-list-note";
       empty.textContent = message("popup_models_empty");
       modelOptions.replaceChildren(empty);
+      if (activeModelId) document.querySelector("#model-list-title").focus();
       return;
     }
 
-    const activeModelId = document.activeElement?.name === "model"
-      ? document.activeElement.value : null;
-    const rows = modelCatalog.map(({ id, label, available }, index) => {
+    const rows = modelCatalog.map(({ id, label }, index) => {
       const row = document.createElement("label");
       const input = document.createElement("input");
       const indicator = document.createElement("span");
@@ -200,25 +201,20 @@
       input.id = `model-option-${index}`;
       input.value = id;
       input.checked = id === selectedModel;
-      input.disabled = !available;
       row.htmlFor = input.id;
       indicator.className = "radio-indicator";
       indicator.setAttribute("aria-hidden", "true");
       copy.className = "model-copy";
       title.textContent = id === "auto" && label === "Auto" ? message("popup_auto_mode") : label;
       copy.append(title);
-      if (!available) {
-        const note = document.createElement("span");
-        note.className = "model-list-note";
-        note.textContent = message("popup_model_unavailable");
-        copy.append(note);
-      }
       row.append(input, indicator, copy);
       return row;
     });
     modelOptions.replaceChildren(...rows);
     if (activeModelId) {
-      modelOptions.querySelector(`input[value="${activeModelId}"]:enabled`)?.focus();
+      const option = modelOptions.querySelector(`input[value="${activeModelId}"]`)
+        ?? modelOptions.querySelector("input:checked");
+      option?.focus();
     }
   }
 
@@ -227,7 +223,8 @@
     function showCatalog(result) {
       if (request !== catalogRequest) return;
       const models = core.readModelCatalog(result?.catalog);
-      modelCatalog = models.length ? models : core.readModelCatalog(cached);
+      const catalog = models.length ? models : core.readModelCatalog(cached);
+      modelCatalog = catalog.filter(({ available }) => available);
       currentGeminiModel = models.length ? result.currentModel : null;
       renderModels();
     }

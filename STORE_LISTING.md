@@ -23,8 +23,8 @@ Choose a default model and thinking level for Gemini and apply them automaticall
 
 FEATURES
 
-• Choose from the models in your Gemini menu. The list updates as new models become available to your account.
-• If your preferred model disappears, the extension uses an available model and keeps your thinking level. Models locked to another plan are marked unavailable.
+• Choose from the Gemini models available to your account. The list updates as models become available.
+• If your preferred model disappears, the extension uses an available model and keeps your thinking level.
 • Save Low, Medium, or High. In Auto mode, your saved level is kept for the next model you choose that supports thinking controls.
 • You can still switch models manually in the current tab. Your default applies again when Gemini reloads.
 • After applying your settings, the extension returns focus to the prompt, with the cursor at the end of any text already there.
@@ -53,8 +53,8 @@ Elige un modelo y un nivel de razonamiento predeterminados para Gemini. Tus pref
 
 FUNCIONES
 
-• Elige entre los modelos del menú de Gemini. La lista se actualiza a medida que haya nuevos modelos disponibles para tu cuenta.
-• Si desaparece tu modelo preferido, la extensión usa uno disponible y conserva tu nivel de razonamiento. Los modelos que requieren otro plan se marcan como no disponibles.
+• Elige entre los modelos de Gemini disponibles para tu cuenta. La lista se actualiza a medida que haya nuevos modelos disponibles.
+• Si desaparece tu modelo preferido, la extensión usa uno disponible y conserva tu nivel de razonamiento.
 • Guarda el nivel Bajo, Medio o Alto. En el modo Automático, el nivel guardado se conserva hasta que elijas otro modelo que permita ajustarlo.
 • Puedes cambiar de modelo manualmente en la pestaña actual. Tu configuración predeterminada se vuelve a aplicar al recargar Gemini.
 • Después de aplicar los ajustes, la extensión devuelve el foco al campo de consulta y coloca el cursor al final del texto que ya hayas escrito.
@@ -83,8 +83,8 @@ Escolha um modelo e um nível de raciocínio padrão para o Gemini. Suas prefer�
 
 RECURSOS
 
-• Escolha entre os modelos do menu do Gemini. A lista é atualizada conforme novos modelos ficam disponíveis para sua conta.
-• Se o seu modelo preferido deixar de aparecer, a extensão usa um modelo disponível e mantém o nível de raciocínio escolhido. Modelos que exigem outro plano aparecem como indisponíveis.
+• Escolha entre os modelos do Gemini disponíveis para sua conta. A lista é atualizada conforme novos modelos ficam disponíveis.
+• Se o seu modelo preferido deixar de aparecer, a extensão usa um modelo disponível e mantém o nível de raciocínio escolhido.
 • Salve o nível Baixo, Médio ou Alto. No modo Automático, o nível salvo fica reservado para o próximo modelo que você escolher e que permita ajustar o raciocínio.
 • Você pode mudar de modelo manualmente na guia atual. Seu padrão volta a valer quando você recarrega o Gemini.
 • Depois de aplicar as configurações, a extensão devolve o foco ao campo de digitação e coloca o cursor no fim do texto que você já escreveu.
@@ -113,8 +113,8 @@ Esta extensão não tem vínculo com o Google. Gemini é uma marca comercial da 
 
 主要功能
 
-• 从 Gemini 菜单中选择模型。账号可用的模型有变化时，列表会随之更新。
-• 首选模型不再显示时，扩展会选用一个可用模型，并保留已保存的思考级别。需要其他订阅方案的模型会标为不可用。
+• 从你的账号可用的 Gemini 模型中进行选择。可用模型有变化时，列表会随之更新。
+• 首选模型不再显示时，扩展会选用一个可用模型，并保留已保存的思考级别。
 • 可保存低、中、高三个思考级别之一。使用自动模式时，已保存的级别会保留，等下次选用支持调整思考级别的模型时再应用。
 • 你仍可在当前标签页手动切换模型。重新加载 Gemini 后，扩展会再次应用默认设置。
 • 应用设置后，扩展会把焦点移回输入框，并将光标置于已有文字的末尾。
@@ -143,8 +143,8 @@ https://github.com/AnnaCodit/gemini-default-model-selector
 
 ВОЗМОЖНОСТИ
 
-• Выбирайте модели из меню Gemini. Список обновляется по мере появления новых моделей в вашем аккаунте.
-• Если предпочитаемая модель исчезнет из меню, расширение выберет доступную и сохранит ваш уровень рассуждений. Модели, для которых нужен другой тариф, отмечены как недоступные.
+• Выбирайте модели Gemini, доступные вашему аккаунту. Список обновляется по мере появления новых моделей.
+• Если предпочитаемая модель исчезнет из меню, расширение выберет доступную и сохранит ваш уровень рассуждений.
 • Выберите низкий, средний или высокий уровень рассуждений. В режиме «Авто» выбранный уровень сохраняется до следующего выбора модели, которая поддерживает его настройку.
 • Вы можете вручную менять модель в текущей вкладке. При перезагрузке Gemini расширение снова применит настройки по умолчанию.
 • После применения настроек расширение возвращает фокус в поле запроса и ставит курсор в конец уже введённого текста.

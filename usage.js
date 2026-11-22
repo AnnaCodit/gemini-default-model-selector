@@ -45,7 +45,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 10px;
+      padding: 6px 14px;
       border-radius: 999px;
       font-family: inherit;
       font-size: 12px;
@@ -60,6 +60,18 @@
       color: var(--gem-sys-color--on-surface-variant, inherit);
       transition: background-color 120ms ease;
     }
+    @media (hover: hover) {
+      .pill:hover:not([data-loading="true"]) {
+        background-color: color-mix(
+          in oklab,
+          var(--gdms-usage-background),
+          var(
+            --lumi-sys-color--surface-bright,
+            color-mix(in oklab, var(--gdms-usage-background), white 12%)
+          ) 70%
+        );
+      }
+    }
     .pill:focus-visible {
       outline: 2px solid var(--gem-sys-color--primary, #8ab4f8);
       outline-offset: 2px;
@@ -73,7 +85,7 @@
     :host([data-placement="right"]) .pill {
       flex-direction: column;
       gap: 4px;
-      padding-block: 8px;
+      padding-block: 14px;
     }
     :host([data-placement="right"]) .sep {
       display: none;

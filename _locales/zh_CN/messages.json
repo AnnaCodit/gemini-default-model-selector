@@ -23,9 +23,6 @@
   "popup_models_empty": {
     "message": "打开 Gemini 以加载可用模型。"
   },
-  "popup_model_unavailable": {
-    "message": "不可用"
-  },
   "popup_thinking_level": {
     "message": "思考级别"
   },

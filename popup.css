@@ -422,14 +422,9 @@ legend {
   font-size: 12px;
 }
 
-.model-option:has(input:disabled),
 .thinking-section:disabled .thinking-pill {
   cursor: default;
   opacity: 0.65;
-}
-
-.model-copy .model-list-note {
-  margin-top: 3px;
 }
 
 .thinking-section {

@@ -23,9 +23,6 @@
   "popup_models_empty": {
     "message": "Abra o Gemini para carregar os modelos disponíveis."
   },
-  "popup_model_unavailable": {
-    "message": "Indisponível"
-  },
   "popup_thinking_level": {
     "message": "Nível de raciocínio"
   },

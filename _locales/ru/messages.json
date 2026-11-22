@@ -23,9 +23,6 @@
   "popup_models_empty": {
     "message": "Откройте Gemini, чтобы загрузить список доступных моделей."
   },
-  "popup_model_unavailable": {
-    "message": "Недоступна"
-  },
   "popup_thinking_level": {
     "message": "Уровень рассуждений"
   },

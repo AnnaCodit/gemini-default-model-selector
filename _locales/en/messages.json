@@ -27,9 +27,6 @@
   "popup_models_empty": {
     "message": "Open Gemini to load your available models."
   },
-  "popup_model_unavailable": {
-    "message": "Unavailable"
-  },
   "popup_thinking_level": {
     "message": "Thinking level"
   },

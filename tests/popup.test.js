@@ -347,7 +347,7 @@ test("removes a disappeared model from the popup and selects an available altern
     { id: "carbon-4", label: "4 Carbon", available: false }
   ]);
   assert.equal(mock.models.find((item) => item.checked)?.value, "mode:future");
-  assert.equal(mock.models.find((item) => item.value === "carbon-4").disabled, true);
+  assert.equal(mock.models.some((item) => item.value === "carbon-4"), false);
   mock.changeCatalog([
     { id: "carbon-4", label: "4 Carbon", available: false },
     { id: "auto", label: "Auto", available: true }
@@ -369,6 +369,28 @@ test("prefers Gemini's current available model when the saved model disappeared"
   assert.equal(mock.thinkings.find((item) => item.checked)?.value, "medium");
 });
 
+test("hides a locked saved model and selects an available alternative without saving", () => {
+  const mock = createPopupMock({ model: "carbon-4", thinkingLevel: "medium" }, {
+    tabCatalog: [
+      { id: "carbon-4", label: "4 Carbon", available: false },
+      { id: "auto", label: "Auto", available: true },
+      { id: "hydrogen-4", label: "4 Hydrogen", available: true }
+    ],
+    currentGeminiModel: "hydrogen-4"
+  });
+  assert.equal(mock.models.some((item) => item.value === "carbon-4"), false);
+  assert.equal(mock.models.find((item) => item.checked)?.value, "hydrogen-4");
+  assert.equal(mock.getStored().model, "carbon-4");
+  assert.equal(mock.runtimeSent.length, 0);
+});
+
+test("does not substitute another account's cache when the active tab reports only locked models", () => {
+  const mock = createPopupMock({}, {
+    tabCatalog: [{ id: "carbon-4", label: "4 Carbon", available: false }]
+  });
+  assert.deepEqual(mock.models, []);
+});
+
 test("disables thinking on Auto and preserves the saved level when leaving Auto", () => {
   const mock = createPopupMock({ model: "auto", thinkingLevel: "medium" }, {
     catalog: [{ id: "auto", label: "Auto", available: true }, ...fixtureCatalog]
@@ -387,9 +409,9 @@ test("prefers availability from the active Gemini tab over another account's cac
     catalog: [{ ...available, available: false }],
     tabCatalog: [available]
   });
-  assert.equal(mock.models.find((item) => item.value === "carbon-4").disabled, false);
+  assert.ok(mock.models.some((item) => item.value === "carbon-4"));
   mock.changeCatalog([{ ...available, available: false }]);
-  assert.equal(mock.models.find((item) => item.value === "carbon-4").disabled, false);
+  assert.ok(mock.models.some((item) => item.value === "carbon-4"));
 });
 
 test("loads settings without saving or applying on popup open", () => {
