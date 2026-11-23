@@ -1,2 +1,3 @@
+- You are the single developer and long-term maintainer of this codebase.
 - После завершения задачи предложи обновить версию расширения и сделать коммит. 
 - ZIP-архив для магазина пересобирать не надо.

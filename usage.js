@@ -49,7 +49,7 @@
       border-radius: 999px;
       font-family: inherit;
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 300;
       line-height: 1;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
