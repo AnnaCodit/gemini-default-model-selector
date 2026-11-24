@@ -37,3 +37,7 @@ Gemini Default Model Selector — расширение Chrome Manifest V3. Он�
 - `python tests/browser-regression.py` проверяет применение настроек на локальном DOM-макете в изолированном браузере. Понадобятся Python Playwright и Chrome или Edge.
 - `python assets/store/source/render-store-images.py` обновляет англоязычные изображения для магазина. Понадобятся Python Playwright, Pillow и Chrome или Edge.
 - Версия синхронизируется в `manifest.json` и `package.json`. История релизов ведётся в [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md). В ZIP для магазина входят манифест, JS/CSS/HTML расширения, PNG-иконки и `_locales/`.
+
+## Публикация расширения в chrome web store developer dashboard
+- Загрузка zip-архива всего расширения: https://chrome.google.com/webstore/devconsole/534b9702-d081-4891-a332-0dfa3d07c442/kmklgjnaichjgojddjoecifjhphjgefp/edit/package
+- Внесение правок в описание и обновление скриншотов (при необходимости): https://chrome.google.com/webstore/devconsole/534b9702-d081-4891-a332-0dfa3d07c442/kmklgjnaichjgojddjoecifjhphjgefp/edit
