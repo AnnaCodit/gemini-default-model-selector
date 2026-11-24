@@ -3,7 +3,7 @@
     "message": "Selector de modelo predeterminado para Gemini"
   },
   "extension_description": {
-    "message": "Elige el modelo y el nivel de razonamiento predeterminados en Gemini. Consulta tu cuota restante cuando esté disponible."
+    "message": "Aplica automáticamente tu modelo y nivel de razonamiento predeterminados en Gemini. Muestra tu cuota restante en cada página."
   },
   "action_title": {
     "message": "Modelo predeterminado de Gemini"
