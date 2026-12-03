@@ -430,6 +430,30 @@ test("parses single and multi-chunk SSR relay preload usage HTML", () => {
   );
 });
 
+test("parses usage pools under the conditional viewer branch", () => {
+  const gxu = { windowRefreshesAt: "2026-12-03T12:00:00Z" };
+  const fiveHour = { poolType: "GXU_FIVE_HOURLY", percentageUsed: 0.3, gxu };
+  const weekly = { poolType: "GXU_WEEKLY", percentageUsed: 0.1, gxu };
+
+  for (const legacyRpcs of [undefined, { getUsageInfo: { pools: [weekly] } }]) {
+    const chunk = JSON.stringify([{
+      data: {
+        viewer: {
+          rpcs: legacyRpcs,
+          if_can_see_usage_limits: { rpcs: { getUsageInfo: { pools: [weekly, fiveHour] } } }
+        }
+      },
+      path: []
+    }]);
+    const events = [{ id: "usage:0", kind: "chunk", chunk }];
+    const html = `<script data-bg3-relay-preload>${JSON.stringify({ events })}</script>`;
+    const parsed = core.parseUsageHtml(html);
+
+    assert.equal(parsed?.fiveHour?.leftPct, 70);
+    assert.equal(parsed?.weekly?.leftPct, 90);
+  }
+});
+
 test("formats remaining time concisely across locales", () => {
   const min = 60_000;
   const hour = 60 * min;

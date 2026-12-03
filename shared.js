@@ -311,6 +311,19 @@
     };
   }
 
+  function normalizeUsageInfo(usageInfo) {
+    const pools = usageInfo?.pools;
+    if (!Array.isArray(pools)) return null;
+    const fiveHour = normalizeUsagePool(
+      pools.find((pool) => pool?.poolType === "GXU_FIVE_HOURLY")
+    );
+    if (!fiveHour) return null;
+    const weekly = normalizeUsagePool(
+      pools.find((pool) => pool?.poolType === "GXU_WEEKLY")
+    );
+    return { fiveHour, weekly };
+  }
+
   function parseRelayChunkEntries(raw) {
     try {
       const parsed = JSON.parse(raw);
@@ -356,16 +369,10 @@
 
     for (const raw of chunksById.values()) {
       for (const item of parseRelayChunkEntries(raw)) {
-        const pools = item?.data?.viewer?.rpcs?.getUsageInfo?.pools;
-        if (!Array.isArray(pools)) continue;
-        const fiveHour = normalizeUsagePool(
-          pools.find((pool) => pool?.poolType === "GXU_FIVE_HOURLY")
-        );
-        if (!fiveHour) continue;
-        const weekly = normalizeUsagePool(
-          pools.find((pool) => pool?.poolType === "GXU_WEEKLY")
-        );
-        return { fiveHour, weekly };
+        const viewer = item?.data?.viewer;
+        const usage = normalizeUsageInfo(viewer?.rpcs?.getUsageInfo)
+          ?? normalizeUsageInfo(viewer?.if_can_see_usage_limits?.rpcs?.getUsageInfo);
+        if (usage) return usage;
       }
     }
 
