@@ -52,7 +52,8 @@ function loadContent(options = {}) {
     "carbon-4": "4 Carbon",
     auto: "Auto",
     neon: "4 Neon",
-    future: "4 Hydrogen Plus"
+    future: "4 Hydrogen Plus",
+    ...options.modelLabels
   };
   const modelDescriptions = {
     "hydrogen-4": "Everyday help",
@@ -63,7 +64,8 @@ function loadContent(options = {}) {
     "argon-4": "Code & analysis",
     "carbon-4": "Most complex work",
     neon: "Deeper analysis",
-    future: "New capability"
+    future: "New capability",
+    ...options.modelDescriptions
   };
 
   function setTimer(callback, ms) {
@@ -430,10 +432,12 @@ function loadContent(options = {}) {
     for (const id of options.availableModels || ["flash-lite-3.5", "flash-3.8", "pro-3.1", "argon-4"]) {
       const item = menu.append(new Element("gem-menu-item", { role: "menuitem",
         ...(options.noModelIds ? {} : { "data-mode-id": options.siteModeIds?.[id] || id }) },
-      options.descriptionFirst ? "" : modelLabels[id]));
-      if (options.descriptionFirst) {
-        item.append(new Element("span", {}, id === "auto" ? "Auto" : modelDescriptions[id])).classes.add("label");
-        item.append(new Element("span", {}, id === "auto" ? "Adapts to your needs" : modelLabels[id])).classes.add("sublabel");
+      options.descriptionFirst || options.nameFirst ? "" : modelLabels[id]));
+      if (options.descriptionFirst || options.nameFirst) {
+        const nameFirst = id === "auto" || options.nameFirst;
+        const description = modelDescriptions[id] ?? "Adapts to your needs";
+        item.append(new Element("span", {}, nameFirst ? modelLabels[id] : description)).classes.add("label");
+        item.append(new Element("div", {}, nameFirst ? description : modelLabels[id])).classes.add("sublabel");
       }
       if (options.disabledModel === id) {
         if (options.modelBlocker === "disabled") {
@@ -711,6 +715,52 @@ function loadContent(options = {}) {
     runUntil
   };
 }
+
+for (const ru of [false, true]) {
+  test(`reads unversioned Gemini names and applies thinking once (${ru ? "ru" : "en"})`, async () => {
+    const auto = ru ? "Авто" : "Auto";
+    const modelDescriptions = ru
+      ? { auto: "Адаптируется к вашим потребностям", helium: "Повседневные дела",
+          neon: "Глубокий анализ", carbon: "Код и сложные задачи" }
+      : { auto: "Adapts to your needs", helium: "Everyday help",
+          neon: "Deeper analysis", carbon: "Code & complex work" };
+    const catalogStorage = { modelCatalog: [
+      { id: "mode:neon", modeId: "neon", label: modelDescriptions.neon, available: true }
+    ] };
+    const page = loadContent({
+      catalogStorage, descriptionFirst: true, indicator: "aria", nestedThinking: true,
+      role: "menuitemradio", modelsWithoutThinking: ["auto"], initialModel: "helium",
+      stored: { model: "mode:neon", thinkingLevel: "high" },
+      availableModels: ["auto", "helium", "neon", "carbon"],
+      siteModeIds: { auto: "8c46e95b1a07cecc", carbon: "upsell_MODE_CATEGORY_ULTRA" },
+      modelLabels: { auto, helium: "Helium", neon: "Neon", carbon: "Carbon" },
+      modelDescriptions,
+      labels: ru ? ["Низкий", "Средний", "Высокий"] : ["Low", "Medium", "High"]
+    });
+    await page.runUntil(() => page.catalogWrites === 1);
+    assert.deepEqual(catalogStorage.modelCatalog.map(({ label, available }) => [label, available]), [
+      [auto, true], ["Helium", true], ["Neon", true], ["Carbon", false]
+    ]);
+    await page.start();
+    assert.deepEqual(page.state(), { model: "neon", level: "high", menuOpen: false });
+    assert.deepEqual(page.clicks, ["picker", "neon", "picker", "thinking-submenu", "high"]);
+    assert.equal((await page.apply({ model: "auto", thinkingLevel: "medium" })).applied, true);
+    assert.equal((await page.apply({ model: "mode:helium", thinkingLevel: "medium" })).applied, true);
+    assert.deepEqual(page.state(), { model: "helium", level: "medium", menuOpen: false });
+  });
+}
+
+test("keeps versioned names above their descriptions in older menus", async () => {
+  const catalogStorage = {};
+  const page = loadContent({
+    catalogStorage, nameFirst: true, initialModel: "hydrogen-4",
+    availableModels: ["hydrogen-4", "argon-4"],
+    stored: { model: "argon-4", thinkingLevel: "high" }
+  });
+  await page.start();
+  assert.deepEqual(catalogStorage.modelCatalog.map(({ label }) => label), ["4 Hydrogen", "4 Argon"]);
+  assert.deepEqual(page.state(), { model: "argon-4", level: "high", menuOpen: false });
+});
 
 test("discovers a renamed catalog on each visit and applies new models by their site ID", async () => {
   const catalogStorage = {};

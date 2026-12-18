@@ -470,11 +470,10 @@
       secondary: core.normalizeText(item.querySelector(".sublabel, .mdc-list-item__secondary-text")?.textContent),
       text: core.normalizeText(item.getAttribute("aria-label") || item.textContent)
     }));
-    // В текущем меню название находится под описанием. В старом варианте
-    // порядок обратный, а Auto и в новом меню остаётся основным заголовком.
+    // Названия без версии (Helium, Neon) тоже идут под описанием, кроме Auto.
+    // Старый порядок узнаём по номеру версии в первой строке.
     const versioned = (text) => /^\d+(?:\.\d+)*\s+\S/.test(text);
-    const descriptionFirst = rows.some(({ secondary }) => versioned(secondary)) &&
-      !rows.some(({ primary }) => versioned(primary));
+    const descriptionFirst = !rows.some(({ primary }) => versioned(primary));
     const entries = rows.map(({ item, modeId, primary, secondary, text }) => {
       const auto = modeId === core.AUTO_MODE_ID || /^auto$/i.test(primary || text);
       const cached = modeId && !modeId.startsWith("upsell_") &&
