@@ -17,9 +17,9 @@ STORE_DIR = SOURCE_DIR.parent
 PROJECT_DIR = SOURCE_DIR.parents[2]
 EXAMPLE_CATALOG = [
     {"id": "auto", "label": "Auto", "available": True},
-    {"id": "hydrogen-4", "label": "4 Hydrogen", "available": True},
-    {"id": "mode:neon", "label": "4 Neon", "available": True},
-    {"id": "carbon-4", "label": "4 Carbon", "available": False},
+    {"id": "mode:helium", "label": "Helium", "available": True},
+    {"id": "mode:neon", "label": "Neon", "available": True},
+    {"id": "mode:carbon", "label": "Carbon", "available": False},
 ]
 
 
